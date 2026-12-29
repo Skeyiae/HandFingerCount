@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hand Gesture Detection - YOLOv8</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 15px;
+            background: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .tab:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+        }
+
+        .tab.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .video-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+        }
+
+        .video-container img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .controls {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: #ddd;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+        }
+
+        .value-display {
+            display: inline-block;
+            padding: 5px 15px;
+            background: #667eea;
+            color: white;
+            border-radius: 20px;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 20px;
+        }
+
+        .upload-area:hover {
+            background: #f8f9fa;
+            border-color: #764ba2;
+        }
+
+        .upload-area.dragover {
+            background: #e9ecef;
+            border-color: #764ba2;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .btn:hover {
+            background: #764ba2;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result-image {
+            width: 100%;
+            border-radius: 10px;
+            margin-top: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .detections {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .detection-item {
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .detection-item .gesture {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .detection-item .confidence {
+            font-size: 1.1em;
+            color: #28a745;
+        }
+
+        .status {
+            padding: 10px 20px;
+            border-radius: 20px;
+            display: inline-block;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .status.ready {
+            background: #28a745;
+            color: white;
+        }
+
+        .status.error {
+            background: #dc3545;
+            color: white;
+        }
+
+        .info-box {
+            background: #e7f3ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        footer {
+            text-align: center;
+            color: white;
+            margin-top: 30px;
+            padding: 20px;
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🖐️ Hand Gesture Detection</h1>
+            <p class="subtitle">Deteksi Gestur Tangan Angka 1-10 dengan YOLOv8</p>
+            <div id="modelStatus"></div>
+        </header>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('webcam')">📹 Webcam</button>
+            <button class="tab" onclick="switchTab('upload')">📤 Upload Gambar</button>
+        </div>
+
+        <!-- Webcam Tab -->
+        <div id="webcam" class="tab-content active">
+            <div class="info-box">
+                <strong>ℹ️ Panduan:</strong> Tunjukkan gestur angka 1-10 ke kamera. 
+                Adjust confidence threshold di bawah untuk mengubah sensitivitas deteksi.
+            </div>
+
+            <div class="video-container">
+                <img src="{{ url_for('video_feed') }}" alt="Webcam Stream">
+            </div>
+
+            <div class="controls">
+                <div class="control-group">
+                    <label>
+                        🎯 Confidence Threshold: 
+                        <span class="value-display" id="confValue">0.50</span>
+                    </label>
+                    <input type="range" id="confSlider" min="0.1" max="0.95" step="0.05" value="0.5">
+                    <small>Naikkan untuk deteksi lebih ketat, turunkan untuk lebih sensitif</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Upload Tab -->
+        <div id="upload" class="tab-content">
+            <div class="info-box">
+                <strong>ℹ️ Panduan:</strong> Upload gambar gestur tangan untuk deteksi. 
+                Mendukung format JPG, JPEG, dan PNG.
+            </div>
+
+            <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+                <h2>📁 Drag & Drop atau Klik untuk Upload</h2>
+                <p>Pilih gambar gestur tangan untuk dianalisis</p>
+                <input type="file" id="fileInput" accept="image/*">
+            </div>
+
+            <div id="uploadResult" style="display: none;">
+                <img id="resultImage" class="result-image" alt="Result">
+                
+                <div id="detectionsList" class="detections">
+                    <!-- Detection results akan ditampilkan di sini -->
+                </div>
+            </div>
+
+            <div id="uploadLoading" class="loading" style="display: none;">
+                <div class="spinner"></div>
+                <p>Memproses gambar...</p>
+            </div>
+        </div>
+
+        <footer>
+            <p>Made with ❤️ using YOLOv8</p>
+            <p><small>Project: Hand Gesture Detection | Model: YOLOv8</small></p>
+        </footer>
+    </div>
+
+    <script>
+        // Check model status
+        fetch('/status')
+            .then(response => response.json())
+            .then(data => {
+                const statusDiv = document.getElementById('modelStatus');
+                if (data.model_loaded) {
+                    statusDiv.innerHTML = '<span class="status ready">✅ Model Ready</span>';
+                } else {
+                    statusDiv.innerHTML = '<span class="status error">⚠️ Model belum tersedia - Training dulu!</span>';
+                }
+            });
+
+        // Tab switching
+        function switchTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // Confidence slider
+        const confSlider = document.getElementById('confSlider');
+        const confValue = document.getElementById('confValue');
+
+        confSlider.addEventListener('input', function() {
+            const value = parseFloat(this.value);
+            confValue.textContent = value.toFixed(2);
+
+            // Update confidence di server
+            fetch('/set_confidence', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ confidence: value })
+            });
+        });
+
+        // File upload
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                handleFileUpload(file);
+            }
+        });
+
+        fileInput.addEventListener('change', function() {
+            if (this.files.length > 0) {
+                handleFileUpload(this.files[0]);
+            }
+        });
+
+        function handleFileUpload(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+
+            // Show loading
+            document.getElementById('uploadLoading').style.display = 'block';
+            document.getElementById('uploadResult').style.display = 'none';
+
+            fetch('/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                // Hide loading
+                document.getElementById('uploadLoading').style.display = 'none';
+
+                if (data.success) {
+                    // Show result
+                    document.getElementById('uploadResult').style.display = 'block';
+                    document.getElementById('resultImage').src = 'data:image/jpeg;base64,' + data.image;
+
+                    // Show detections
+                    const detectionsList = document.getElementById('detectionsList');
+                    if (data.num_detections > 0) {
+                        detectionsList.innerHTML = `<h3>📊 Hasil Deteksi (${data.num_detections})</h3>`;
+                        data.detections.forEach((det, index) => {
+                            detectionsList.innerHTML += `
+                                <div class="detection-item">
+                                    <span class="gesture">🖐️ ${det.gesture}</span> - 
+                                    <span class="confidence">${det.confidence}</span>
+                                </div>
+                            `;
+                        });
+                    } else {
+                        detectionsList.innerHTML = '<p>❌ Tidak ada gestur yang terdeteksi. Coba gambar lain atau turunkan confidence threshold.</p>';
+                    }
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(error => {
+                document.getElementById('uploadLoading').style.display = 'none';
+                alert('Error uploading file: ' + error);
+            });
+        }
+    </script>
+</body>
+</html>

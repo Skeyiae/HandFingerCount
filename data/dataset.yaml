@@ -1,0 +1,18 @@
+# Dataset configuration for Hand Gesture Detection (0-5)
+
+# Paths (relative to this yaml file)
+path: ../data  # dataset root directory
+train: images/train  # training images
+val: images/val  # validation images
+
+# Number of classes
+nc: 6
+
+# Class names (0-5 fingers)
+names:
+  0: 'Zero'
+  1: 'Satu'
+  2: 'Dua'
+  3: 'Tiga'
+  4: 'Empat'
+  5: 'Lima'
