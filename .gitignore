@@ -25,7 +25,7 @@ wheels/
 
 # YOLO
 runs/
-*.pt
+# *.pt  # Commented to allow pushing trained models
 *.pth
 *.onnx
 *.engine
