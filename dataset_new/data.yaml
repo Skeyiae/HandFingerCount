@@ -1,0 +1,5 @@
+train: C:/Users/User/Music/beltan/HandFingerCount/dataset_new/train/images
+val: C:/Users/User/Music/beltan/HandFingerCount/dataset_new/test/images
+
+nc: 5
+names: ['Finger_1', 'Finger_2', 'Finger_3', 'Finger_4', 'Finger_5']
